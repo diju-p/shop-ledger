@@ -18,16 +18,4 @@ Offline-first order management app for aluminium fabrication shops. Track doors,
 - Canvas API for photo compression
 - File and Blob APIs for upload and backup
  
-## Usage
- 
-Open `index.html` in any modern browser.
- 
-To host it free, enable **Settings → Pages** on GitHub and deploy from the `main` branch.
- 
-## Note
- 
-Data is stored in the browser on the device in use and is not synced. Use **Settings → Download Backup** regularly.
- 
-## License
- 
-MIT
+
