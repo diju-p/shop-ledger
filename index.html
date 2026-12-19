@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop Ledger — Aluminium Fabrication Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --graphite:#15191D;
+    --graphite-soft:#1F252B;
+    --steel:#C7CCD1;
+    --steel-line:#DDE1E4;
+    --alu-bg:#F3F4F5;
+    --panel:#FFFFFF;
+    --ink:#181B1F;
+    --ink-soft:#5B6470;
+    --anodized:#2F6690;
+    --anodized-dark:#204A6B;
+    --amber:#F2A900;
+    --amber-dark:#C98A00;
+    --good:#2E7D4F;
+    --good-bg:#E5F3EA;
+    --warn:#B4530E;
+    --warn-bg:#FBEADB;
+    --pend-bg:#EAEDF1;
+    --danger:#B23A3A;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Inter',sans-serif;
+    background:var(--alu-bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  /* brushed metal texture on body */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    pointer-events:none;
+    opacity:.5;
+    background-image:repeating-linear-gradient(100deg, rgba(0,0,0,0.012) 0px, rgba(0,0,0,0.012) 1px, transparent 1px, transparent 3px);
+    z-index:0;
+  }
+  h1,h2,h3,.display{
+    font-family:'Oswald',sans-serif;
+    letter-spacing:.02em;
+    text-transform:uppercase;
+    margin:0;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  button{font-family:inherit;cursor:pointer;}
+  input,select,textarea{font-family:'Inter',sans-serif;}
+
+  #app{position:relative; z-index:1; display:flex; min-height:100vh;}
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{
+    width:220px; flex-shrink:0;
+    background:var(--graphite);
+    color:var(--steel);
+    display:flex; flex-direction:column;
+    position:sticky; top:0; height:100vh;
+  }
+  .brand{
+    padding:22px 20px 16px;
+    border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  .brand .mark{
+    display:flex; align-items:center; gap:10px;
+  }
+  .brand .mark svg{flex-shrink:0;}
+  .brand h1{color:#fff; font-size:17px; line-height:1.1;}
+  .brand p{margin:4px 0 0; font-size:11px; color:#8B94A0; text-transform:uppercase; letter-spacing:.12em;}
+  nav{padding:14px 10px; display:flex; flex-direction:column; gap:2px;}
+  .navbtn{
+    display:flex; align-items:center; gap:11px;
+    padding:10px 12px; border:none; background:none; color:#B9C0C9;
+    border-radius:8px; font-size:13.5px; font-weight:500; text-align:left;
+    letter-spacing:.01em;
+  }
+  .navbtn svg{flex-shrink:0; opacity:.85;}
+  .navbtn:hover{background:rgba(255,255,255,.06); color:#fff;}
+  .navbtn.active{background:var(--amber); color:#221800; font-weight:600;}
+  .navbtn.active svg{opacity:1;}
+  .sidebar-foot{
+    margin-top:auto; padding:14px 20px 18px;
+    font-size:10.5px; color:#6B7480; border-top:1px solid rgba(255,255,255,.08);
+    line-height:1.6;
+  }
+
+  /* ---------- MAIN ---------- */
+  main{flex:1; min-width:0; padding:26px 34px 60px;}
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:22px; flex-wrap:wrap; gap:12px;
+  }
+  .topbar h2{font-size:24px; color:var(--ink);}
+  .topbar .sub{font-size:13px; color:var(--ink-soft); margin-top:3px; text-transform:none; letter-spacing:0; font-family:'Inter';}
+  .btn{
+    border:none; border-radius:8px; padding:10px 18px; font-size:13.5px; font-weight:600;
+    display:inline-flex; align-items:center; gap:8px; letter-spacing:.01em;
+  }
+  .btn-primary{background:var(--amber); color:#221800;}
+  .btn-primary:hover{background:var(--amber-dark); color:#fff;}
+  .btn-dark{background:var(--graphite); color:#fff;}
+  .btn-dark:hover{background:var(--graphite-soft);}
+  .btn-ghost{background:none; color:var(--ink-soft); border:1px solid var(--steel-line);}
+  .btn-ghost:hover{border-color:var(--anodized); color:var(--anodized);}
+  .btn-danger-ghost{background:none; color:var(--danger); border:1px solid #E7C6C6;}
+  .btn-danger-ghost:hover{background:#FBEEEE;}
+  .btn-sm{padding:6px 12px; font-size:12px; border-radius:6px;}
+
+  .card{
+    background:var(--panel); border:1px solid var(--steel-line); border-radius:var(--radius);
+    padding:20px;
+  }
+
+  /* Dashboard stat cards */
+  .stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin-bottom:22px;}
+  .stat{
+    background:var(--panel); border:1px solid var(--steel-line); border-radius:var(--radius);
+    padding:16px 18px; position:relative; overflow:hidden;
+  }
+  .stat::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--anodized);
+  }
+  .stat.amber::before{background:var(--amber);}
+  .stat.good::before{background:var(--good);}
+  .stat .label{font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--ink-soft); font-family:'Oswald';}
+  .stat .val{font-family:'IBM Plex Mono'; font-size:26px; font-weight:600; margin-top:6px; color:var(--ink);}
+  .stat .val small{font-size:14px; font-weight:500; color:var(--ink-soft);}
+
+  .section-title{font-size:13px; color:var(--ink-soft); margin:26px 0 10px; letter-spacing:.1em;}
+
+  /* Table */
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  thead th{
+    text-align:left; font-family:'Oswald'; font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--ink-soft); padding:10px 12px; border-bottom:2px solid var(--graphite);
+  }
+  tbody td{padding:12px; border-bottom:1px solid var(--steel-line); vertical-align:middle;}
+  tbody tr:hover{background:#FAFAFA;}
+  .rowbtns{display:flex; gap:6px;}
+  .iconbtn{
+    border:1px solid var(--steel-line); background:#fff; border-radius:6px; width:30px; height:30px;
+    display:inline-flex; align-items:center; justify-content:center; color:var(--ink-soft);
+  }
+  .iconbtn:hover{border-color:var(--anodized); color:var(--anodized);}
+  .iconbtn.del:hover{border-color:var(--danger); color:var(--danger);}
+
+  .pill{
+    display:inline-block; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:600;
+    text-transform:uppercase; letter-spacing:.05em;
+  }
+  .pill.Pending{background:var(--pend-bg); color:#4A5568;}
+  .pill.In-Progress{background:var(--warn-bg); color:var(--warn);}
+  .pill.Completed{background:var(--good-bg); color:var(--good);}
+  .pill.Delivered{background:#E4ECF7; color:var(--anodized-dark);}
+
+  .empty{
+    text-align:center; padding:50px 20px; color:var(--ink-soft);
+  }
+  .empty svg{opacity:.35; margin-bottom:10px;}
+  .empty p{margin:4px 0;}
+
+  /* Forms */
+  .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .form-grid.full{grid-template-columns:1fr;}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field label{font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft);}
+  .field input[type=text], .field input[type=tel], .field input[type=number], .field select, .field textarea{
+    border:1.5px solid var(--steel-line); border-radius:7px; padding:10px 12px; font-size:14px; color:var(--ink);
+    background:#fff; width:100%;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{
+    outline:none; border-color:var(--anodized); box-shadow:0 0 0 3px rgba(47,102,144,.12);
+  }
+  .field textarea{resize:vertical; min-height:60px; font-family:'Inter';}
+  .span2{grid-column:span 2;}
+
+  /* Caliper dimension widget - signature element */
+  .caliper{
+    background:var(--graphite); border-radius:10px; padding:16px 18px;
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  }
+  .caliper .dimfield{display:flex; flex-direction:column; gap:6px;}
+  .caliper .dimfield label{font-size:10px; color:#8B94A0; text-transform:uppercase; letter-spacing:.1em; font-family:'Oswald';}
+  .caliper input[type=number]{
+    background:#0B0D10; border:1px solid #2B323A; color:#5CF29A; font-family:'IBM Plex Mono';
+    font-size:20px; font-weight:600; width:110px; padding:8px 10px; border-radius:6px; text-align:right;
+  }
+  .caliper input[type=number]:focus{outline:none; border-color:#5CF29A;}
+  .caliper .x{color:#5B6470; font-family:'IBM Plex Mono'; font-size:20px; margin-top:16px;}
+  .caliper select{
+    background:#0B0D10; border:1px solid #2B323A; color:#5CF29A; font-family:'IBM Plex Mono';
+    font-size:14px; padding:9px 8px; border-radius:6px;
+  }
+  .caliper .readout{margin-left:auto; text-align:right;}
+  .caliper .readout .l{font-size:10px; color:#8B94A0; text-transform:uppercase; letter-spacing:.1em; font-family:'Oswald';}
+  .caliper .readout .v{font-family:'IBM Plex Mono'; font-size:24px; color:#fff; font-weight:600; margin-top:2px;}
+
+  .amount-strip{
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    background:var(--alu-bg); border:1.5px dashed var(--steel); border-radius:10px; padding:14px 18px; margin-top:16px;
+  }
+  .amount-strip .l{font-size:12px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.08em; font-family:'Oswald';}
+  .amount-strip .v{font-family:'IBM Plex Mono'; font-size:28px; font-weight:700; color:var(--anodized-dark);}
+
+  /* Photo capture section */
+  .photo-section{background:var(--alu-bg); border:1px solid var(--steel-line); border-radius:10px; padding:16px;}
+  .photo-buttons{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
+  .photo-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px;}
+  .photo-thumb{position:relative; aspect-ratio:1; border-radius:8px; overflow:hidden; border:1px solid var(--steel-line); background:#fff;}
+  .photo-thumb img{width:100%; height:100%; object-fit:cover; cursor:pointer; display:block;}
+  .photo-remove{
+    position:absolute; top:5px; right:5px; width:24px; height:24px; border-radius:50%;
+    background:rgba(20,22,25,.72); color:#fff; border:none; display:flex; align-items:center; justify-content:center;
+  }
+  .photo-remove:hover{background:var(--danger);}
+  .photo-empty{font-size:12.5px; color:var(--ink-soft); padding:10px 2px;}
+
+  /* Lightbox */
+  .lightbox-overlay{
+    position:fixed; inset:0; background:rgba(10,12,14,.9); z-index:200;
+    display:flex; align-items:center; justify-content:center; padding:30px;
+  }
+  .lightbox-overlay img{max-width:100%; max-height:85vh; border-radius:6px; box-shadow:0 10px 40px rgba(0,0,0,.5);}
+  .lightbox-close{
+    position:absolute; top:20px; right:20px; width:38px; height:38px; border-radius:50%;
+    background:rgba(255,255,255,.12); color:#fff; border:none; display:flex; align-items:center; justify-content:center;
+  }
+  .lightbox-close:hover{background:rgba(255,255,255,.24);}
+  .lightbox-nav{
+    position:absolute; top:50%; transform:translateY(-50%); width:44px; height:44px; border-radius:50%;
+    background:rgba(255,255,255,.12); color:#fff; border:none; display:flex; align-items:center; justify-content:center; font-size:20px;
+  }
+  .lightbox-nav:hover{background:rgba(255,255,255,.24);}
+  .lightbox-nav.prev{left:16px;} .lightbox-nav.next{right:16px;}
+  .lightbox-caption{position:absolute; bottom:20px; left:0; right:0; text-align:center; color:#DDE1E4; font-size:12.5px;}
+
+  /* Gallery page */
+  .media-filter{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;}
+  .media-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:14px;}
+  .media-card{border:1px solid var(--steel-line); border-radius:10px; overflow:hidden; background:#fff;}
+  .media-card .imgwrap{aspect-ratio:1; overflow:hidden; background:var(--alu-bg);}
+  .media-card img{width:100%; height:100%; object-fit:cover; cursor:pointer; display:block;}
+  .media-card .meta{padding:9px 11px;}
+  .media-card .meta .item{font-size:12.5px; font-weight:600; color:var(--ink);}
+  .media-card .meta .cust{font-size:11px; color:var(--ink-soft); margin-top:2px;}
+
+  .actions-row{display:flex; gap:10px; margin-top:22px;}
+
+  /* Item types (categories) */
+  .cat-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px;}
+  .cat-card{
+    border:1px solid var(--steel-line); border-radius:var(--radius); padding:16px; background:#fff;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .cat-card .top{display:flex; align-items:flex-start; justify-content:space-between;}
+  .cat-card h3{font-size:15px;}
+  .cat-card .rate{font-family:'IBM Plex Mono'; font-size:13px; color:var(--anodized-dark); font-weight:600;}
+  .swatch{width:34px; height:34px; border-radius:8px; flex-shrink:0; display:flex; align-items:center; justify-content:center; color:#fff;}
+
+  /* filters */
+  .filter-bar{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;}
+  .filter-bar input, .filter-bar select{
+    border:1.5px solid var(--steel-line); border-radius:7px; padding:9px 12px; font-size:13px; background:#fff;
+  }
+
+  /* Customers */
+  .cust-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px;}
+  .cust-card{border:1px solid var(--steel-line); border-radius:var(--radius); padding:16px; background:#fff;}
+  .cust-card h3{font-size:15px; margin-bottom:4px;}
+  .cust-card .phone{font-size:12.5px; color:var(--ink-soft); font-family:'IBM Plex Mono'; margin-bottom:10px;}
+  .cust-card .row{display:flex; justify-content:space-between; font-size:12.5px; color:var(--ink-soft); padding:4px 0;}
+  .cust-card .row b{color:var(--ink); font-family:'IBM Plex Mono';}
+
+  /* Invoice */
+  .invoice-wrap{max-width:760px; margin:0 auto;}
+  .invoice{background:#fff; border:1px solid var(--steel-line); border-radius:var(--radius); padding:36px;}
+  .invoice-head{display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid var(--graphite); padding-bottom:18px; margin-bottom:20px;}
+  .invoice-head h1{font-size:22px;}
+  .invoice-head .shopmeta{font-size:12px; color:var(--ink-soft); margin-top:6px; line-height:1.6;}
+  .invoice-head .doctag{font-family:'IBM Plex Mono'; font-size:12px; text-align:right; color:var(--ink-soft);}
+  .invoice-head .doctag .num{font-size:16px; color:var(--ink); font-weight:700;}
+  .bill-to{margin-bottom:18px;}
+  .bill-to .l{font-size:10.5px; text-transform:uppercase; letter-spacing:.1em; color:var(--ink-soft); font-family:'Oswald';}
+  .bill-to .n{font-size:15px; font-weight:600; margin-top:3px;}
+  .invoice table th{background:var(--graphite); color:#fff; font-size:10.5px; padding:9px 10px;}
+  .invoice table td{font-size:13px;}
+  .invoice-total{display:flex; justify-content:flex-end; margin-top:16px;}
+  .invoice-total table{width:260px;}
+  .invoice-total td{padding:8px 4px; border:none;}
+  .invoice-total .grand td{border-top:2px solid var(--graphite); font-weight:700; font-size:16px; font-family:'IBM Plex Mono';}
+  .invoice-foot{margin-top:26px; padding-top:16px; border-top:1px dashed var(--steel); font-size:11.5px; color:var(--ink-soft); text-align:center;}
+  @media print{
+    .sidebar, .topbar .btn, .no-print{display:none !important;}
+    main{padding:0;}
+    .invoice{border:none;}
+  }
+
+  .toast{
+    position:fixed; bottom:22px; right:22px; background:var(--graphite); color:#fff; padding:12px 18px;
+    border-radius:8px; font-size:13px; display:flex; align-items:center; gap:8px; z-index:100;
+    box-shadow:0 8px 24px rgba(0,0,0,.25); transition:opacity .3s, transform .3s;
+  }
+  .loading-note{color:var(--ink-soft); font-size:13px; padding:20px;}
+
+  @media (max-width:800px){
+    #app{flex-direction:column;}
+    .sidebar{width:100%; height:auto; position:relative; flex-direction:row; overflow-x:auto;}
+    .brand{display:none;}
+    nav{flex-direction:row; padding:8px;}
+    .sidebar-foot{display:none;}
+    main{padding:18px;}
+    .form-grid{grid-template-columns:1fr;}
+    .span2{grid-column:span 1;}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================ ICONS ============================ */
+const ICO = {
+  door:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="5" y="2" width="14" height="20" rx="1" stroke="currentColor" stroke-width="1.6"/><circle cx="15" cy="12" r="1.1" fill="currentColor"/></svg>`,
+  window:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="1" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="1.6"/></svg>`,
+  dash:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="9" rx="1" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="3" width="7" height="5" rx="1" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="12" width="7" height="9" rx="1" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="16" width="7" height="5" rx="1" stroke="currentColor" stroke-width="1.6"/></svg>`,
+  plus:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  list:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  grid:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.6"/></svg>`,
+  users:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.6"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" stroke="currentColor" stroke-width="1.6"/><path d="M16 8.2a3 3 0 010 6M18.5 20c0-2.8-1.5-5-4-5.8" stroke="currentColor" stroke-width="1.6"/></svg>`,
+  edit:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 00-3-3L5 17v3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+  trash:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0l1 13a1 1 0 001 1h6a1 1 0 001-1l1-13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  invoice:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 2h9l3 3v17H6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 9h6M9 13h6M9 17h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  extrusion:`<svg width="26" height="26" viewBox="0 0 40 40" fill="none"><rect x="4" y="4" width="32" height="32" rx="3" stroke="#5CF29A" stroke-width="2"/><rect x="12" y="12" width="16" height="16" rx="2" stroke="#5CF29A" stroke-width="2"/><path d="M4 4l8 8M36 4l-8 8M4 36l8-8M36 36l-8-8" stroke="#5CF29A" stroke-width="2"/></svg>`,
+  empty:`<svg width="52" height="52" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M8 15l3-3.5L13.5 14 17 9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`,
+  print:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 9V3h12v6M6 18H4a1 1 0 01-1-1v-6a1 1 0 011-1h16a1 1 0 011 1v6a1 1 0 01-1 1h-2M6 14h12v7H6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+  back:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  settings:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.9 2.9l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.9-2.9l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.9-2.9l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.9 2.9l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1h.1a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" stroke="currentColor" stroke-width="1.3"/></svg>`,
+  camera:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.4" stroke="currentColor" stroke-width="1.6"/></svg>`,
+  image:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><circle cx="8.5" cy="9.5" r="1.6" stroke="currentColor" stroke-width="1.6"/><path d="M21 16l-5.5-5.5a1.5 1.5 0 00-2.1 0L4 19" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+  close:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`
+};
+const CAT_ICONS = ['door','window'];
+function categoryGlyph(name){
+  const n = name.toLowerCase();
+  if(n.includes('door')) return ICO.door;
+  if(n.includes('window')) return ICO.window;
+  return ICO.grid;
+}
+const CAT_COLORS = ['#2F6690','#C98A00','#2E7D4F','#B23A3A','#6B4E9E','#0E7C86','#A0522D','#4A5568'];
+function colorFor(str){
+  let h=0; for(let i=0;i<str.length;i++) h = str.charCodeAt(i) + ((h<<5)-h);
+  return CAT_COLORS[Math.abs(h) % CAT_COLORS.length];
+}
+
+/* ============================ STATE ============================ */
+let DATA = null; // {shopInfo, categories, orders}
+let VIEW = 'dashboard';
+let EDIT_ID = null;
+let INVOICE_ID = null;
+let FILTERS = {status:'All', q:''};
+let SAVING = false;
+
+const DEFAULT_DATA = {
+  shopInfo: { name: 'Your Aluminium Works', address: '', phone: '', gstin: '' },
+  categories: [
+    {id:'c1', name:'Door', rate:220, unit:'sqft'},
+    {id:'c2', name:'Window', rate:190, unit:'sqft'},
+    {id:'c3', name:'Partition', rate:210, unit:'sqft'},
+    {id:'c4', name:'Ventilator', rate:150, unit:'sqft'},
+  ],
+  orders: []
+};
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+const STORAGE_KEY = 'aluminium-shop-ledger-data'; // legacy localStorage key (migrated automatically)
+const DB_NAME = 'AluminiumShopDB';
+const DB_VERSION = 1;
+const STORE_NAME = 'shopData';
+const RECORD_KEY = 'main';
+
+function openDB(){
+  return new Promise((resolve, reject)=>{
+    if(!window.indexedDB){ reject(new Error('IndexedDB not supported')); return; }
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e)=>{
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+    };
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error);
+  });
+}
+function idbGet(key){
+  return openDB().then(db=> new Promise((resolve,reject)=>{
+    const tx = db.transaction(STORE_NAME,'readonly');
+    const req = tx.objectStore(STORE_NAME).get(key);
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error);
+  }));
+}
+function idbSet(key, value){
+  return openDB().then(db=> new Promise((resolve,reject)=>{
+    const tx = db.transaction(STORE_NAME,'readwrite');
+    tx.objectStore(STORE_NAME).put(value, key);
+    tx.oncomplete = ()=> resolve();
+    tx.onerror = ()=> reject(tx.error);
+  }));
+}
+
+async function loadData(){
+  try{
+    let data = await idbGet(RECORD_KEY);
+    if(!data){
+      // First run on this database — migrate any data saved by the older localStorage version
+      try{
+        const legacy = localStorage.getItem(STORAGE_KEY);
+        if(legacy){
+          data = JSON.parse(legacy);
+          await idbSet(RECORD_KEY, data);
+        }
+      }catch(e){ /* no legacy data, ignore */ }
+    }
+    DATA = data || structuredClone(DEFAULT_DATA);
+  }catch(e){
+    // Very old browser without IndexedDB support — fall back to localStorage
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      DATA = raw ? JSON.parse(raw) : structuredClone(DEFAULT_DATA);
+    }catch(e2){
+      DATA = structuredClone(DEFAULT_DATA);
+    }
+  }
+  render();
+}
+
+async function saveData(showToast){
+  SAVING = true;
+  try{
+    await idbSet(RECORD_KEY, DATA);
+    if(showToast) toast('Saved');
+  }catch(e){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA));
+      if(showToast) toast('Saved');
+    }catch(e2){
+      toast('Could not save — device storage may be full');
+    }
+  }
+  SAVING = false;
+}
+
+function toast(msg){
+  const el = document.createElement('div');
+  el.className='toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transform='translateY(8px)'; setTimeout(()=>el.remove(),300); }, 1800);
+}
+
+/* ============================ CALC HELPERS ============================ */
+function sqftFor(order){
+  // width/height stored in feet (decimal)
+  const w = parseFloat(order.width)||0;
+  const h = parseFloat(order.height)||0;
+  return w*h;
+}
+function amountFor(order){
+  const area = sqftFor(order);
+  const qty = parseFloat(order.qty)||0;
+  const rate = parseFloat(order.rate)||0;
+  return Math.round(area*qty*rate*100)/100;
+}
+function fmtMoney(n){
+  return '₹' + (Math.round(n*100)/100).toLocaleString('en-IN', {minimumFractionDigits:0, maximumFractionDigits:2});
+}
+function fmtDate(d){
+  const dt = new Date(d);
+  return dt.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
+}
+
+/* ============================ RENDER SHELL ============================ */
+function render(){
+  const app = document.getElementById('app');
+  if(!DATA){ app.innerHTML = '<div class="loading-note">Loading shop data…</div>'; return; }
+
+  app.innerHTML = `
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="mark">
+          ${ICO.extrusion}
+          <div>
+            <h1>Patle Shop</h1>
+            <p>Aluminium &amp; Glass Works</p>
+          </div>
+        </div>
+      </div>
+      <nav>
+        ${navBtn('dashboard', ICO.dash, 'Dashboard')}
+        ${navBtn('neworder', ICO.plus, 'New Order')}
+        ${navBtn('orders', ICO.list, 'All Orders')}
+        ${navBtn('items', ICO.grid, 'Item Types')}
+        ${navBtn('gallery', ICO.camera, 'Photo Gallery')}
+        ${navBtn('customers', ICO.users, 'Customers')}
+        ${navBtn('settings', ICO.settings, 'Shop Settings')}
+      </nav>
+      <div class="sidebar-foot">${DATA.orders.length} order${DATA.orders.length!==1?'s':''} on record<br>Stored in this device's local database</div>
+    </aside>
+    <main id="main"></main>
+  `;
+  renderView();
+}
+function navBtn(view, icon, label){
+  return `<button class="navbtn ${VIEW===view?'active':''}" onclick="goTo('${view}')">${icon}<span>${label}</span></button>`;
+}
+function goTo(view){
+  VIEW = view; EDIT_ID = null;
+  if(view!=='additem'){ CAT_DRAFT = null; CAT_DRAFT_KEY = null; EDIT_CAT_ID = null; }
+  renderView();
+}
+
+function renderView(){
+  const main = document.getElementById('main');
+  if(VIEW==='dashboard') return main.innerHTML = viewDashboard();
+  if(VIEW==='neworder') return renderOrderForm(main);
+  if(VIEW==='orders') return renderOrders(main);
+  if(VIEW==='items') return renderItems(main);
+  if(VIEW==='additem') return renderAddItem(main);
+  if(VIEW==='gallery') return renderGallery(main);
+  if(VIEW==='customers') return renderCustomers(main);
+  if(VIEW==='settings') return renderSettings(main);
+  if(VIEW==='invoice') return renderInvoice(main);
+}
+
+/* ============================ DASHBOARD ============================ */
+function viewDashboard(){
+  const orders = DATA.orders;
+  const total = orders.length;
+  const pending = orders.filter(o=>o.status==='Pending').length;
+  const inprog = orders.filter(o=>o.status==='In Progress').length;
+  const now = new Date();
+  const thisMonth = orders.filter(o=>{
+    const d = new Date(o.date);
+    return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
+  });
+  const revenueMonth = thisMonth.reduce((s,o)=>s+amountFor(o),0);
+  const totalRevenue = orders.reduce((s,o)=>s+amountFor(o),0);
+  const totalPhotos = orders.reduce((s,o)=> s + (o.photos?o.photos.length:0), 0);
+
+  const typeCounts = {};
+  orders.forEach(o=> typeCounts[o.itemType] = (typeCounts[o.itemType]||0)+1);
+  const topType = Object.entries(typeCounts).sort((a,b)=>b[1]-a[1])[0];
+
+  const recent = [...orders].sort((a,b)=> new Date(b.date)-new Date(a.date)).slice(0,6);
+
+  let recentPhotos = [];
+  orders.forEach(o=> (o.photos||[]).forEach(p=> recentPhotos.push({photo:p, order:o})));
+  recentPhotos.sort((a,b)=> new Date(b.photo.addedAt||b.order.date) - new Date(a.photo.addedAt||a.order.date));
+  recentPhotos = recentPhotos.slice(0,8);
+
+  return `
+    <div class="topbar">
+      <div><h2>Dashboard</h2><div class="sub">Overview of your workshop's orders and quotes</div></div>
+      <button class="btn btn-primary" onclick="goTo('neworder')">${ICO.plus} New Order</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat"><div class="label">Total Orders</div><div class="val">${total}</div></div>
+      <div class="stat amber"><div class="label">Pending</div><div class="val">${pending} <small>to start</small></div></div>
+      <div class="stat"><div class="label">In Progress</div><div class="val">${inprog}</div></div>
+      <div class="stat good"><div class="label">This Month's Value</div><div class="val">${fmtMoney(revenueMonth)}</div></div>
+    </div>
+
+    <div class="stat-grid" style="grid-template-columns:1fr 1fr 1fr;">
+      <div class="card">
+        <div class="label" style="font-family:'Oswald'; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft);">Total Order Book Value</div>
+        <div class="val mono" style="font-size:24px; font-weight:700; margin-top:8px; color:var(--ink);">${fmtMoney(totalRevenue)}</div>
+      </div>
+      <div class="card">
+        <div class="label" style="font-family:'Oswald'; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft);">Most Ordered Item</div>
+        <div class="val mono" style="font-size:24px; font-weight:700; margin-top:8px; color:var(--ink);">${topType ? topType[0]+' · '+topType[1] : '—'}</div>
+      </div>
+      <div class="card" style="cursor:pointer;" onclick="goTo('gallery')">
+        <div class="label" style="font-family:'Oswald'; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft);">Photos Captured</div>
+        <div class="val mono" style="font-size:24px; font-weight:700; margin-top:8px; color:var(--ink); display:flex; align-items:center; gap:8px;">${ICO.camera} ${totalPhotos}</div>
+      </div>
+    </div>
+
+    ${recentPhotos.length>0 ? `
+      <div class="section-title display">Recent Photos</div>
+      <div class="card">
+        <div style="display:flex; gap:10px; overflow-x:auto; padding-bottom:4px;">
+          ${recentPhotos.map((x,i)=>`
+            <img src="${x.photo.dataUrl}" title="${escapeHtml(x.order.itemType)} — ${escapeHtml(x.order.customerName)}"
+                 style="width:84px; height:84px; object-fit:cover; border-radius:8px; border:1px solid var(--steel-line); cursor:pointer; flex-shrink:0;"
+                 onclick="openDashboardPhoto(${i})">
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="section-title display">Recent Orders</div>
+    ${recent.length===0 ? emptyState('No orders yet','Create your first order or quote to see it here.') : `
+      <div class="card" style="padding:0; overflow:hidden;">
+        <table>
+          <thead><tr><th>Date</th><th>Customer</th><th>Item</th><th>Size</th><th>Status</th><th>Amount</th><th></th></tr></thead>
+          <tbody>
+            ${recent.map(o=>`
+              <tr>
+                <td class="mono">${fmtDate(o.date)}</td>
+                <td>${escapeHtml(o.customerName)}</td>
+                <td>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    ${(o.photos && o.photos.length) ? `<img src="${o.photos[0].dataUrl}" style="width:30px;height:30px;object-fit:cover;border-radius:5px;border:1px solid var(--steel-line); cursor:pointer;" onclick="openInvoice('${o.id}')">` : ''}
+                    <span>${escapeHtml(o.itemType)}${(o.photos && o.photos.length) ? `<div style="font-size:10.5px;color:var(--ink-soft);">${o.photos.length} photo${o.photos.length!==1?'s':''}</div>` : ''}</span>
+                  </div>
+                </td>
+                <td class="mono">${o.width}×${o.height} ft</td>
+                <td><span class="pill ${o.status.replace(' ','-')}">${o.status}</span></td>
+                <td class="mono">${fmtMoney(amountFor(o))}</td>
+                <td><button class="iconbtn" onclick="openInvoice('${o.id}')" title="View invoice">${ICO.invoice}</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `}
+  `;
+}
+
+function emptyState(title, sub){
+  return `<div class="card empty">${ICO.empty}<p style="font-weight:600;color:var(--ink);">${title}</p><p>${sub}</p></div>`;
+}
+function openDashboardPhoto(i){
+  let recentPhotos = [];
+  DATA.orders.forEach(o=> (o.photos||[]).forEach(p=> recentPhotos.push({photo:p, order:o})));
+  recentPhotos.sort((a,b)=> new Date(b.photo.addedAt||b.order.date) - new Date(a.photo.addedAt||a.order.date));
+  recentPhotos = recentPhotos.slice(0,8);
+  const photos = recentPhotos.map(x=>x.photo);
+  const captions = recentPhotos.map(x=> x.order.itemType + ' — ' + x.order.customerName);
+  openLightbox(photos[i].id, photos, captions);
+}
+function escapeHtml(s){
+  const d = document.createElement('div'); d.textContent = s==null?'':s; return d.innerHTML;
+}
+
+/* ============================ ORDER FORM ============================ */
+function blankOrder(){
+  const firstCat = DATA.categories[0];
+  return {
+    id: uid(), date: new Date().toISOString().slice(0,10),
+    customerName:'', customerPhone:'',
+    itemType: firstCat ? firstCat.name : '',
+    width:'', height:'', qty:1,
+    rate: firstCat ? firstCat.rate : 0,
+    colorFinish:'Natural', glassType:'None', status:'Pending', notes:'', photos:[]
+  };
+}
+let DRAFT = null;
+let DRAFT_KEY = null; // tracks what DRAFT currently represents: 'new' or a specific order id
+
+function renderOrderForm(main){
+  const desiredKey = EDIT_ID || 'new';
+  if(!DRAFT || DRAFT_KEY !== desiredKey){
+    DRAFT = EDIT_ID ? structuredClone(DATA.orders.find(o=>o.id===EDIT_ID)) : blankOrder();
+    if(!DRAFT.photos) DRAFT.photos = [];
+    DRAFT_KEY = desiredKey;
+  }
+  const isEdit = !!EDIT_ID;
+
+  main.innerHTML = `
+    <div class="topbar">
+      <div><h2>${isEdit?'Edit Order':'New Order'}</h2><div class="sub">Fill in the customer and measurement details</div></div>
+      <button class="btn btn-ghost" onclick="cancelForm()">${ICO.back} Back to list</button>
+    </div>
+
+    <div class="card">
+      <div class="form-grid">
+        <div class="field">
+          <label>Customer Name</label>
+          <input type="text" id="f_customerName" value="${escapeHtml(DRAFT.customerName)}" placeholder="e.g. Ramesh Kumar" oninput="DRAFT.customerName=this.value">
+        </div>
+        <div class="field">
+          <label>Phone Number</label>
+          <input type="tel" id="f_customerPhone" value="${escapeHtml(DRAFT.customerPhone)}" placeholder="e.g. 98765 43210" oninput="DRAFT.customerPhone=this.value">
+        </div>
+        <div class="field">
+          <label>Item Type</label>
+          <select id="f_itemType" onchange="onItemTypeChange(this.value)">
+            ${DATA.categories.map(c=>`<option value="${escapeHtml(c.name)}" ${DRAFT.itemType===c.name?'selected':''}>${escapeHtml(c.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>Order Date</label>
+          <input type="text" value="${DRAFT.date}" onfocus="this.type='date'" onblur="this.type=this.value?'date':'text'" oninput="DRAFT.date=this.value" style="font-family:'IBM Plex Mono'">
+        </div>
+      </div>
+
+      <div class="section-title display" style="margin-top:24px;">Measurements</div>
+      <div class="caliper">
+        <div class="dimfield">
+          <label>Width (ft)</label>
+          <input type="number" min="0" step="0.01" value="${DRAFT.width}" oninput="DRAFT.width=this.value; updateReadout()">
+        </div>
+        <div class="x">×</div>
+        <div class="dimfield">
+          <label>Height (ft)</label>
+          <input type="number" min="0" step="0.01" value="${DRAFT.height}" oninput="DRAFT.height=this.value; updateReadout()">
+        </div>
+        <div class="dimfield">
+          <label>Quantity</label>
+          <input type="number" min="1" step="1" value="${DRAFT.qty}" oninput="DRAFT.qty=this.value; updateReadout()" style="width:70px;">
+        </div>
+        <div class="readout">
+          <div class="l">Total Area</div>
+          <div class="v" id="readoutArea">${sqftFor(DRAFT).toFixed(2)} sq.ft</div>
+        </div>
+      </div>
+
+      <div class="form-grid" style="margin-top:18px;">
+        <div class="field">
+          <label>Rate per sq.ft (₹)</label>
+          <input type="number" min="0" step="1" value="${DRAFT.rate}" oninput="DRAFT.rate=this.value; updateReadout()">
+        </div>
+        <div class="field">
+          <label>Colour / Finish</label>
+          <select onchange="DRAFT.colorFinish=this.value">
+            ${['Natural','White','Brown / Wood Finish','Black','Silver','Custom'].map(c=>`<option ${DRAFT.colorFinish===c?'selected':''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>Glass / Mesh</label>
+          <select onchange="DRAFT.glassType=this.value">
+            ${['None','Plain Glass','Frosted Glass','Tinted Glass','Toughened Glass','Mosquito Mesh'].map(c=>`<option ${DRAFT.glassType===c?'selected':''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>Status</label>
+          <select onchange="DRAFT.status=this.value">
+            ${['Pending','In Progress','Completed','Delivered'].map(c=>`<option ${DRAFT.status===c?'selected':''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field span2">
+          <label>Notes (optional)</label>
+          <textarea oninput="DRAFT.notes=this.value" placeholder="e.g. Sliding type, 3-track, lock on left side">${escapeHtml(DRAFT.notes)}</textarea>
+        </div>
+      </div>
+
+      <div class="section-title display" style="margin-top:24px;">Photos</div>
+      <div class="photo-section">
+        <div class="photo-buttons">
+          <button type="button" class="btn btn-dark btn-sm" onclick="document.getElementById('cameraInput').click()">${ICO.camera} Take Photo</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('galleryInput').click()">${ICO.image} Upload from Gallery</button>
+          <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handlePhotoFiles(this.files)">
+          <input type="file" id="galleryInput" accept="image/*" multiple style="display:none" onchange="handlePhotoFiles(this.files)">
+          <span id="photoBusy" style="font-size:12px; color:var(--ink-soft); display:none;">Processing photo…</span>
+        </div>
+        <div class="photo-grid" id="photoGrid">
+          ${DRAFT.photos.length===0 ? `<div class="photo-empty">No photos added yet — attach reference or progress photos of this ${escapeHtml(DRAFT.itemType||'item')}.</div>` : DRAFT.photos.map((p,i)=>`
+            <div class="photo-thumb">
+              <img src="${p.dataUrl}" onclick="openLightbox('${p.id}')">
+              <button type="button" class="photo-remove" onclick="removePhoto('${p.id}')" title="Remove">${ICO.close}</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="amount-strip">
+        <div><div class="l">Item Amount</div></div>
+        <div class="v" id="readoutAmount">${fmtMoney(amountFor(DRAFT))}</div>
+      </div>
+
+      <div class="actions-row">
+        <button class="btn btn-primary" onclick="submitOrder()">${isEdit?'Save Changes':'Add Order'}</button>
+        <button class="btn btn-ghost" onclick="cancelForm()">Cancel</button>
+      </div>
+    </div>
+  `;
+}
+function onItemTypeChange(name){
+  DRAFT.itemType = name;
+  const cat = DATA.categories.find(c=>c.name===name);
+  if(cat) DRAFT.rate = cat.rate;
+  renderOrderForm(document.getElementById('main'));
+}
+function updateReadout(){
+  document.getElementById('readoutArea').textContent = sqftFor(DRAFT).toFixed(2) + ' sq.ft';
+  document.getElementById('readoutAmount').textContent = fmtMoney(amountFor(DRAFT));
+}
+function cancelForm(){ DRAFT=null; DRAFT_KEY=null; EDIT_ID=null; goTo('orders'); }
+
+/* ---- Photo capture / compression ---- */
+function compressImage(file, maxDim=1100, quality=0.72){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onerror = ()=> reject(new Error('read failed'));
+    reader.onload = (e)=>{
+      const img = new Image();
+      img.onerror = ()=> reject(new Error('decode failed'));
+      img.onload = ()=>{
+        let {width, height} = img;
+        if(width > maxDim || height > maxDim){
+          if(width > height){ height = Math.round(height * maxDim/width); width = maxDim; }
+          else { width = Math.round(width * maxDim/height); height = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width; canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handlePhotoFiles(fileList){
+  const files = Array.from(fileList || []);
+  if(files.length===0) return;
+  const busy = document.getElementById('photoBusy');
+  if(busy) busy.style.display = 'inline';
+  for(const file of files){
+    if(!file.type.startsWith('image/')) continue;
+    try{
+      const dataUrl = await compressImage(file);
+      DRAFT.photos.push({ id: uid(), dataUrl, addedAt: new Date().toISOString() });
+    }catch(e){
+      toast('Could not process one of the photos');
+    }
+  }
+  if(busy) busy.style.display = 'none';
+  document.getElementById('cameraInput').value = '';
+  document.getElementById('galleryInput').value = '';
+  renderOrderForm(document.getElementById('main'));
+}
+function removePhoto(id){
+  DRAFT.photos = DRAFT.photos.filter(p=>p.id!==id);
+  renderOrderForm(document.getElementById('main'));
+}
+
+/* ---- Lightbox (shared by order form and gallery) ---- */
+let LIGHTBOX_PHOTOS = [];
+let LIGHTBOX_INDEX = 0;
+function openLightbox(photoId, photosOverride, captionsOverride){
+  LIGHTBOX_PHOTOS = photosOverride || DRAFT.photos;
+  LIGHTBOX_CAPTIONS = captionsOverride || null;
+  LIGHTBOX_INDEX = Math.max(0, LIGHTBOX_PHOTOS.findIndex(p=>p.id===photoId));
+  renderLightbox();
+}
+let LIGHTBOX_CAPTIONS = null;
+function renderLightbox(){
+  let el = document.getElementById('lightboxOverlay');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'lightboxOverlay';
+    el.className = 'lightbox-overlay';
+    el.onclick = (e)=>{ if(e.target===el) closeLightbox(); };
+    document.body.appendChild(el);
+  }
+  const photo = LIGHTBOX_PHOTOS[LIGHTBOX_INDEX];
+  if(!photo){ closeLightbox(); return; }
+  const caption = LIGHTBOX_CAPTIONS ? LIGHTBOX_CAPTIONS[LIGHTBOX_INDEX] : '';
+  el.innerHTML = `
+    <button class="lightbox-close" onclick="closeLightbox()">${ICO.close}</button>
+    ${LIGHTBOX_PHOTOS.length>1 ? `<button class="lightbox-nav prev" onclick="lightboxStep(-1)">‹</button>` : ''}
+    <img src="${photo.dataUrl}">
+    ${LIGHTBOX_PHOTOS.length>1 ? `<button class="lightbox-nav next" onclick="lightboxStep(1)">›</button>` : ''}
+    ${caption ? `<div class="lightbox-caption">${escapeHtml(caption)}</div>` : ''}
+  `;
+}
+function lightboxStep(delta){
+  LIGHTBOX_INDEX = (LIGHTBOX_INDEX + delta + LIGHTBOX_PHOTOS.length) % LIGHTBOX_PHOTOS.length;
+  renderLightbox();
+}
+function closeLightbox(){
+  const el = document.getElementById('lightboxOverlay');
+  if(el) el.remove();
+}
+document.addEventListener('keydown', (e)=>{
+  if(!document.getElementById('lightboxOverlay')) return;
+  if(e.key==='Escape') closeLightbox();
+  if(e.key==='ArrowLeft') lightboxStep(-1);
+  if(e.key==='ArrowRight') lightboxStep(1);
+});
+
+async function submitOrder(){
+  if(!DRAFT.customerName || !DRAFT.customerName.trim()){ toast('Please enter a customer name'); return; }
+  if(!DRAFT.width || !DRAFT.height){ toast('Please enter width and height'); return; }
+  const idx = DATA.orders.findIndex(o=>o.id===DRAFT.id);
+  if(idx>-1) DATA.orders[idx] = DRAFT; else DATA.orders.push(DRAFT);
+  await saveData(true);
+  const savedId = DRAFT.id;
+  DRAFT=null; DRAFT_KEY=null; EDIT_ID=null;
+  VIEW='orders';
+  render();
+}
+
+/* ============================ PHOTO GALLERY ============================ */
+function renderGallery(main){
+  let allPhotos = [];
+  DATA.orders.forEach(o=>{
+    (o.photos||[]).forEach(p=> allPhotos.push({ photo:p, order:o }));
+  });
+  allPhotos.sort((a,b)=> new Date(b.photo.addedAt||b.order.date) - new Date(a.photo.addedAt||a.order.date));
+
+  const typeFilter = FILTERS.galleryType || 'All';
+  const types = ['All', ...DATA.categories.map(c=>c.name)];
+  const filtered = typeFilter==='All' ? allPhotos : allPhotos.filter(x=>x.order.itemType===typeFilter);
+
+  main.innerHTML = `
+    <div class="topbar">
+      <div><h2>Photo Gallery</h2><div class="sub">${allPhotos.length} photo${allPhotos.length!==1?'s':''} across all orders — doors, windows, grills &amp; more</div></div>
+      <button class="btn btn-primary" onclick="goTo('neworder')">${ICO.plus} New Order</button>
+    </div>
+    <div class="media-filter">
+      <select onchange="FILTERS.galleryType=this.value; renderView()">
+        ${types.map(t=>`<option ${typeFilter===t?'selected':''}>${escapeHtml(t)}</option>`).join('')}
+      </select>
+    </div>
+    ${filtered.length===0 ? emptyState('No photos yet', 'Open an order and use "Take Photo" or "Upload from Gallery" to attach images.') : `
+      <div class="media-grid">
+        ${filtered.map((x,i)=>`
+          <div class="media-card">
+            <div class="imgwrap"><img src="${x.photo.dataUrl}" onclick="openGalleryLightbox(${i})"></div>
+            <div class="meta">
+              <div class="item">${escapeHtml(x.order.itemType)}</div>
+              <div class="cust">${escapeHtml(x.order.customerName)} · <span style="cursor:pointer; text-decoration:underline;" onclick="editOrder('${x.order.id}')">open order</span></div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `}
+  `;
+  window._galleryFiltered = filtered;
+}
+function openGalleryLightbox(i){
+  const filtered = window._galleryFiltered || [];
+  const photos = filtered.map(x=>x.photo);
+  const captions = filtered.map(x=> x.order.itemType + ' — ' + x.order.customerName);
+  openLightbox(photos[i].id, photos, captions);
+}
+
+
+function renderOrders(main){
+  let list = [...DATA.orders].sort((a,b)=> new Date(b.date)-new Date(a.date));
+  if(FILTERS.status!=='All') list = list.filter(o=>o.status===FILTERS.status);
+  if(FILTERS.q) list = list.filter(o=> (o.customerName+' '+o.itemType).toLowerCase().includes(FILTERS.q.toLowerCase()));
+
+  main.innerHTML = `
+    <div class="topbar">
+      <div><h2>All Orders</h2><div class="sub">${DATA.orders.length} total</div></div>
+      <button class="btn btn-primary" onclick="goTo('neworder')">${ICO.plus} New Order</button>
+    </div>
+    <div class="filter-bar">
+      <input type="text" placeholder="Search customer or item…" value="${FILTERS.q}" oninput="FILTERS.q=this.value; renderView()">
+      <select onchange="FILTERS.status=this.value; renderView()">
+        ${['All','Pending','In Progress','Completed','Delivered'].map(s=>`<option ${FILTERS.status===s?'selected':''}>${s}</option>`).join('')}
+      </select>
+    </div>
+    ${list.length===0 ? emptyState('No matching orders','Try a different search or add a new order.') : `
+      <div class="card" style="padding:0; overflow-x:auto;">
+        <table>
+          <thead><tr><th>Date</th><th>Customer</th><th>Item</th><th>Size</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            ${list.map(o=>`
+              <tr>
+                <td class="mono">${fmtDate(o.date)}</td>
+                <td>${escapeHtml(o.customerName)}<div style="font-size:11px;color:var(--ink-soft)">${escapeHtml(o.customerPhone||'')}</div></td>
+                <td>${escapeHtml(o.itemType)}${(o.photos&&o.photos.length) ? `<div style="font-size:11px;color:var(--ink-soft); display:flex; align-items:center; gap:4px; margin-top:2px;">${ICO.camera} ${o.photos.length}</div>` : ''}</td>
+                <td class="mono">${o.width}×${o.height}ft ×${o.qty}</td>
+                <td class="mono">${fmtMoney(amountFor(o))}</td>
+                <td>
+                  <select onchange="quickStatus('${o.id}', this.value)" class="pill ${o.status.replace(' ','-')}" style="border:none; appearance:none; cursor:pointer;">
+                    ${['Pending','In Progress','Completed','Delivered'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}
+                  </select>
+                </td>
+                <td>
+                  <div class="rowbtns">
+                    <button class="iconbtn" title="Invoice" onclick="openInvoice('${o.id}')">${ICO.invoice}</button>
+                    <button class="iconbtn" title="Edit" onclick="editOrder('${o.id}')">${ICO.edit}</button>
+                    <button class="iconbtn del" title="Delete" onclick="deleteOrder('${o.id}')">${ICO.trash}</button>
+                  </div>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `}
+  `;
+}
+function editOrder(id){ EDIT_ID=id; DRAFT=null; DRAFT_KEY=null; VIEW='neworder'; render(); }
+async function deleteOrder(id){
+  if(!confirm('Delete this order? This cannot be undone.')) return;
+  DATA.orders = DATA.orders.filter(o=>o.id!==id);
+  await saveData(true);
+  render();
+}
+async function quickStatus(id, status){
+  const o = DATA.orders.find(o=>o.id===id);
+  if(o){ o.status = status; await saveData(false); render(); }
+}
+function openInvoice(id){ INVOICE_ID = id; VIEW='invoice'; render(); }
+
+/* ============================ ITEM TYPES ============================ */
+function renderItems(main){
+  main.innerHTML = `
+    <div class="topbar">
+      <div><h2>Item Types</h2><div class="sub">Doors, windows &amp; anything else you fabricate — set a default rate per sq.ft</div></div>
+      <button class="btn btn-primary" onclick="goToAddItem()">${ICO.plus} Add Item Type</button>
+    </div>
+    ${DATA.categories.length===0 ? emptyState('No item types yet','Add your first one — Door, Window, or anything else you make.') : `
+    <div class="cat-grid">
+      ${DATA.categories.map(c=>`
+        <div class="cat-card">
+          <div class="top">
+            <div style="display:flex; gap:10px; align-items:center;">
+              <div class="swatch" style="background:${colorFor(c.name)}">${categoryGlyph(c.name)}</div>
+              <div>
+                <h3>${escapeHtml(c.name)}</h3>
+                <div class="rate">${fmtMoney(c.rate)} / sq.ft</div>
+              </div>
+            </div>
+            <div class="rowbtns">
+              <button class="iconbtn" onclick="goToEditItem('${c.id}')">${ICO.edit}</button>
+              <button class="iconbtn del" onclick="deleteCategory('${c.id}')">${ICO.trash}</button>
+            </div>
+          </div>
+          ${c.notes ? `<div style="font-size:12.5px; color:var(--ink-soft);">${escapeHtml(c.notes)}</div>` : ''}
+          <div style="font-size:12px; color:var(--ink-soft);">${DATA.orders.filter(o=>o.itemType===c.name).length} order(s) using this type</div>
+        </div>
+      `).join('')}
+    </div>`}
+  `;
+}
+
+/* ---- Add / Edit Item Type page ---- */
+let CAT_DRAFT = null;
+let EDIT_CAT_ID = null;
+
+function blankCategory(){
+  return { id: uid(), name:'', rate:'', unit:'sqft', notes:'' };
+}
+let CAT_DRAFT_KEY = null;
+function goToAddItem(){ EDIT_CAT_ID=null; CAT_DRAFT=null; CAT_DRAFT_KEY=null; VIEW='additem'; render(); }
+function goToEditItem(id){ EDIT_CAT_ID=id; CAT_DRAFT=null; CAT_DRAFT_KEY=null; VIEW='additem'; render(); }
+
+function renderAddItem(main){
+  const desiredKey = EDIT_CAT_ID || 'new';
+  if(!CAT_DRAFT || CAT_DRAFT_KEY !== desiredKey){
+    CAT_DRAFT = EDIT_CAT_ID ? structuredClone(DATA.categories.find(c=>c.id===EDIT_CAT_ID)) : blankCategory();
+    CAT_DRAFT_KEY = desiredKey;
+  }
+  const isEdit = !!EDIT_CAT_ID;
+
+  main.innerHTML = `
+    <div class="topbar">
+      <div><h2>${isEdit?'Edit Item Type':'Add Item Type'}</h2><div class="sub">${isEdit?'Update this item\u2019s details':'Doors and windows are built in \u2014 add anything else you fabricate: grills, partitions, cladding, handrails, and more'}</div></div>
+      <button class="btn btn-ghost" onclick="goTo('items')">${ICO.back} Back to Item Types</button>
+    </div>
+
+    <div class="card" style="max-width:560px;">
+      <div class="form-grid full">
+        <div class="field">
+          <label>Item Type Name</label>
+          <input type="text" id="catNameInput" value="${escapeHtml(CAT_DRAFT.name)}" placeholder="e.g. Handrail, Cladding, Grill, Partition" oninput="CAT_DRAFT.name=this.value; updateCatPreview()">
+        </div>
+        <div class="field">
+          <label>Default Rate per sq.ft (₹)</label>
+          <input type="number" min="0" step="1" value="${CAT_DRAFT.rate}" placeholder="e.g. 180" oninput="CAT_DRAFT.rate=this.value">
+        </div>
+        <div class="field">
+          <label>Description (optional)</label>
+          <textarea oninput="CAT_DRAFT.notes=this.value" placeholder="Any notes for staff, e.g. typical material or finish used">${escapeHtml(CAT_DRAFT.notes||'')}</textarea>
+        </div>
+      </div>
+
+      <div class="section-title display" style="margin-top:20px;">Preview</div>
+      <div class="cat-card" id="catPreview" style="max-width:280px;">
+        <div class="top">
+          <div style="display:flex; gap:10px; align-items:center;">
+            <div class="swatch" id="catPreviewSwatch" style="background:${CAT_DRAFT.name?colorFor(CAT_DRAFT.name):'#8B94A0'}">${CAT_DRAFT.name?categoryGlyph(CAT_DRAFT.name):ICO.grid}</div>
+            <div>
+              <h3 id="catPreviewName">${CAT_DRAFT.name?escapeHtml(CAT_DRAFT.name):'Item name'}</h3>
+              <div class="rate">${fmtMoney(parseFloat(CAT_DRAFT.rate)||0)} / sq.ft</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button class="btn btn-primary" onclick="submitCategory()">${isEdit?'Save Changes':'Add Item Type'}</button>
+        <button class="btn btn-ghost" onclick="goTo('items')">Cancel</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('catNameInput').focus();
+}
+function updateCatPreview(){
+  const name = CAT_DRAFT.name;
+  const swatch = document.getElementById('catPreviewSwatch');
+  const nameEl = document.getElementById('catPreviewName');
+  if(swatch){ swatch.style.background = name?colorFor(name):'#8B94A0'; swatch.innerHTML = name?categoryGlyph(name):ICO.grid; }
+  if(nameEl){ nameEl.textContent = name || 'Item name'; }
+}
+async function submitCategory(){
+  if(!CAT_DRAFT.name || !CAT_DRAFT.name.trim()){ toast('Please enter an item type name'); return; }
+  const dupe = DATA.categories.find(c=> c.id!==CAT_DRAFT.id && c.name.trim().toLowerCase()===CAT_DRAFT.name.trim().toLowerCase());
+  if(dupe){ toast('That item type already exists'); return; }
+  CAT_DRAFT.name = CAT_DRAFT.name.trim();
+  CAT_DRAFT.rate = parseFloat(CAT_DRAFT.rate)||0;
+  const idx = DATA.categories.findIndex(c=>c.id===CAT_DRAFT.id);
+  if(idx>-1){
+    const oldName = DATA.categories[idx].name;
+    DATA.categories[idx] = CAT_DRAFT;
+    DATA.orders.forEach(o=>{ if(o.itemType===oldName) o.itemType = CAT_DRAFT.name; });
+  } else {
+    DATA.categories.push(CAT_DRAFT);
+  }
+  await saveData(true);
+  CAT_DRAFT=null; CAT_DRAFT_KEY=null; EDIT_CAT_ID=null;
+  goTo('items');
+}
+async function deleteCategory(id){
+  const c = DATA.categories.find(c=>c.id===id);
+  if(!c) return;
+  const inUse = DATA.orders.filter(o=>o.itemType===c.name).length;
+  if(inUse>0 && !confirm(`${inUse} order(s) use "${c.name}". Delete this item type anyway? Existing orders will keep their label.`)) return;
+  DATA.categories = DATA.categories.filter(x=>x.id!==id);
+  await saveData(true);
+  render();
+}
+
+/* ============================ CUSTOMERS ============================ */
+function renderCustomers(main){
+  const map = {};
+  DATA.orders.forEach(o=>{
+    const key = (o.customerName||'Unknown').trim().toLowerCase() + '|' + (o.customerPhone||'');
+    if(!map[key]) map[key] = {name:o.customerName||'Unknown', phone:o.customerPhone||'', orders:0, value:0, last:o.date};
+    map[key].orders += 1;
+    map[key].value += amountFor(o);
+    if(new Date(o.date) > new Date(map[key].last)) map[key].last = o.date;
+  });
+  const list = Object.values(map).sort((a,b)=> b.value - a.value);
+
+  main.innerHTML = `
+    <div class="topbar">
+      <div><h2>Customers</h2><div class="sub">Automatically built from your orders</div></div>
+    </div>
+    ${list.length===0 ? emptyState('No customers yet','Add an order to see customers appear here.') : `
+      <div class="cust-grid">
+        ${list.map(c=>`
+          <div class="cust-card">
+            <h3>${escapeHtml(c.name)}</h3>
+            <div class="phone">${escapeHtml(c.phone||'No phone on file')}</div>
+            <div class="row"><span>Orders</span><b>${c.orders}</b></div>
+            <div class="row"><span>Total Business</span><b>${fmtMoney(c.value)}</b></div>
+            <div class="row"><span>Last Order</span><b>${fmtDate(c.last)}</b></div>
+          </div>
+        `).join('')}
+      </div>
+    `}
+  `;
+}
+
+/* ============================ SETTINGS ============================ */
+function renderSettings(main){
+  const s = DATA.shopInfo;
+  const sizeBytes = new Blob([JSON.stringify(DATA)]).size;
+  const sizeMB = sizeBytes / (1024*1024);
+  const photoCount = DATA.orders.reduce((s,o)=> s + (o.photos?o.photos.length:0), 0);
+  main.innerHTML = `
+    <div class="topbar">
+      <div><h2>Shop Settings</h2><div class="sub">Shown on your printed invoices and quotes</div></div>
+    </div>
+    <div class="card">
+      <div class="form-grid">
+        <div class="field"><label>Shop Name</label><input type="text" value="${escapeHtml(s.name)}" oninput="DATA.shopInfo.name=this.value"></div>
+        <div class="field"><label>Phone</label><input type="tel" value="${escapeHtml(s.phone)}" oninput="DATA.shopInfo.phone=this.value"></div>
+        <div class="field span2"><label>Address</label><input type="text" value="${escapeHtml(s.address)}" oninput="DATA.shopInfo.address=this.value"></div>
+        <div class="field"><label>GSTIN (optional)</label><input type="text" value="${escapeHtml(s.gstin)}" oninput="DATA.shopInfo.gstin=this.value"></div>
+      </div>
+      <div class="actions-row">
+        <button class="btn btn-primary" onclick="saveData(true)">Save Settings</button>
+      </div>
+    </div>
+
+    <div class="section-title display">Storage &amp; Database</div>
+    <div class="card">
+      <p style="font-size:13px; color:var(--ink-soft); margin:0 0 12px;">
+        Your data is stored in <b style="color:var(--ink)">IndexedDB</b>, a real local database built into your browser — it holds far more than the old localStorage method, so photos are safe to keep adding.
+        Currently: ${photoCount} photo${photoCount!==1?'s':''}, ${sizeMB.toFixed(2)} MB of data.
+      </p>
+      <div id="storageEstimateBox">
+        <div style="background:var(--alu-bg); border-radius:6px; height:10px; overflow:hidden; border:1px solid var(--steel-line);">
+          <div id="storageBar" style="height:100%; width:2%; background:var(--good);"></div>
+        </div>
+        <p id="storageEstimateText" style="font-size:12px; color:var(--ink-soft); margin:10px 0 0;">Checking available storage…</p>
+      </div>
+    </div>
+
+    <div class="section-title display">Backup &amp; Restore</div>
+    <div class="card">
+      <p style="font-size:13px; color:var(--ink-soft); margin:0 0 14px;">
+        Your database lives only on this device, in this browser. Clearing browser data, or switching devices, will not carry orders over.
+        Download a backup regularly and keep it somewhere safe (email it to yourself, save to a USB drive, etc).
+      </p>
+      <div class="actions-row" style="margin-top:0;">
+        <button class="btn btn-dark" onclick="exportBackup()">${ICO.invoice} Download Backup</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('restoreFile').click()">Restore from Backup</button>
+        <input type="file" id="restoreFile" accept="application/json" style="display:none" onchange="importBackup(this.files[0])">
+      </div>
+    </div>
+  `;
+  updateStorageEstimate();
+}
+
+async function updateStorageEstimate(){
+  const bar = document.getElementById('storageBar');
+  const text = document.getElementById('storageEstimateText');
+  if(!bar || !text) return;
+  if(navigator.storage && navigator.storage.estimate){
+    try{
+      const est = await navigator.storage.estimate();
+      const usedMB = (est.usage/1024/1024).toFixed(1);
+      const quotaMB = (est.quota/1024/1024).toFixed(0);
+      const pct = est.quota ? Math.min(100, Math.round((est.usage/est.quota)*100)) : 2;
+      bar.style.width = Math.max(pct,2) + '%';
+      bar.style.background = pct>85 ? 'var(--danger)' : pct>60 ? 'var(--amber)' : 'var(--good)';
+      text.textContent = `Using ${usedMB} MB of about ${quotaMB} MB available on this device (${pct}%).`;
+      if(pct>80){
+        text.innerHTML += ' <span style="color:var(--warn);">Getting full — download a backup and consider removing photos from old completed orders.</span>';
+      }
+    }catch(e){
+      text.textContent = 'Could not check browser storage limits, but your database can hold significantly more than before.';
+    }
+  } else {
+    text.textContent = 'This browser does not report storage limits, but your data now lives in a proper local database with much more room than before.';
+  }
+}
+
+function exportBackup(){
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `shop-ledger-backup-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast('Backup downloaded');
+}
+
+function importBackup(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e)=>{
+    try{
+      const parsed = JSON.parse(e.target.result);
+      if(!parsed.orders || !parsed.categories){ toast('That file is not a valid backup'); return; }
+      if(!confirm('This will replace all current data with the backup. Continue?')) return;
+      DATA = parsed;
+      await saveData(true);
+      render();
+    }catch(err){
+      toast('Could not read that file');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ============================ INVOICE ============================ */
+function renderInvoice(main){
+  const o = DATA.orders.find(o=>o.id===INVOICE_ID);
+  if(!o){ main.innerHTML = emptyState('Order not found','It may have been deleted.'); return; }
+  window._invoicePhotos = o.photos || [];
+  const s = DATA.shopInfo;
+  main.innerHTML = `
+    <div class="topbar no-print">
+      <div><h2>Quote / Invoice</h2><div class="sub">${escapeHtml(o.customerName)} — ${escapeHtml(o.itemType)}</div></div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-ghost" onclick="goTo('orders')">${ICO.back} Back</button>
+        <button class="btn btn-dark" onclick="window.print()">${ICO.print} Print</button>
+      </div>
+    </div>
+    <div class="invoice-wrap">
+      <div class="invoice">
+        <div class="invoice-head">
+          <div>
+            <h1>${escapeHtml(s.name||'Your Aluminium Works')}</h1>
+            <div class="shopmeta">
+              ${escapeHtml(s.address||'')}${s.address?'<br>':''}
+              ${escapeHtml(s.phone||'')}
+              ${s.gstin?'<br>GSTIN: '+escapeHtml(s.gstin):''}
+            </div>
+          </div>
+          <div class="doctag">
+            QUOTE / INVOICE<br>
+            <span class="num">#${o.id.slice(-6).toUpperCase()}</span><br>
+            ${fmtDate(o.date)}
+          </div>
+        </div>
+        <div class="bill-to">
+          <div class="l">Billed To</div>
+          <div class="n">${escapeHtml(o.customerName)}</div>
+          <div style="font-size:12.5px; color:var(--ink-soft);">${escapeHtml(o.customerPhone||'')}</div>
+        </div>
+        <table>
+          <thead><tr><th>Item</th><th>Size (ft)</th><th>Area</th><th>Qty</th><th>Rate/sq.ft</th><th>Finish</th><th>Amount</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>${escapeHtml(o.itemType)}${o.glassType && o.glassType!=='None' ? '<div style="font-size:11px;color:var(--ink-soft)">'+escapeHtml(o.glassType)+'</div>':''}</td>
+              <td class="mono">${o.width} × ${o.height}</td>
+              <td class="mono">${sqftFor(o).toFixed(2)}</td>
+              <td class="mono">${o.qty}</td>
+              <td class="mono">${fmtMoney(o.rate)}</td>
+              <td>${escapeHtml(o.colorFinish)}</td>
+              <td class="mono">${fmtMoney(amountFor(o))}</td>
+            </tr>
+          </tbody>
+        </table>
+        ${o.notes ? `<div style="margin-top:12px; font-size:12.5px; color:var(--ink-soft);"><b>Notes:</b> ${escapeHtml(o.notes)}</div>` : ''}
+        ${(o.photos && o.photos.length) ? `
+          <div style="margin-top:16px;">
+            <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:.1em; color:var(--ink-soft); font-family:'Oswald'; margin-bottom:8px;">Reference Photos</div>
+            <div class="photo-grid" style="max-width:420px;">
+              ${o.photos.map(p=>`<div class="photo-thumb no-print-remove"><img src="${p.dataUrl}" onclick="openLightbox('${p.id}', window._invoicePhotos)"></div>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+        <div class="invoice-total">
+          <table>
+            <tr class="grand"><td>Total</td><td style="text-align:right;">${fmtMoney(amountFor(o))}</td></tr>
+          </table>
+        </div>
+        <div class="invoice-foot">Status: ${o.status} · Thank you for your business</div>
+      </div>
+    </div>
+  `;
+}
+
+/* ============================ INIT ============================ */
+loadData();
+</script>
+</body>
+</html>
